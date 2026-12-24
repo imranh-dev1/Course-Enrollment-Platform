@@ -1,36 +1,97 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SkillUp — Frontend
 
-## Getting Started
+SkillUp is a beginner-friendly course enrollment platform built for the Programming Hero Web Instructor Trainee Assessment. This is the Next.js frontend; the Express + Prisma backend lives in the `Course-Enrollment-Platform-Server` repository.
 
-First, run the development server:
+## Problem it solves
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+Learners need a simple place to browse courses, enroll, and pay, while instructors need to create and manage their own courses and lessons, and admins need to moderate users and monitor platform activity. SkillUp implements all three roles with real server-side authorization, real database records, and Stripe test-mode payments.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Roles & features
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Role | What they can do |
+| --- | --- |
+| **Student** | Register/login (email/password or Google), browse/search/filter/sort courses, view course details and lessons, pay via Stripe test Checkout, view enrollments and payment history, see personal stats. |
+| **Instructor** | Create/edit/publish/archive/delete own courses, manage lessons (CRUD + position), view enrollments for own courses and revenue stats, update enrollment statuses for own courses. |
+| **Admin** | View all users/courses/enrollments/payments, change user roles, block/unblock users (self-protection enforced), update any enrollment status, view platform-wide stats. |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Tech stack
 
-## Learn More
+- Next.js 16 (App Router) + TypeScript + Tailwind CSS
+- shadcn/ui-style Button + Lucide icons
+- TanStack Query (server state, caching, invalidation)
+- React Hook Form + Zod (client validation)
+- ofetch with `credentials: "include"` (HttpOnly cookie auth)
+- Next.js proxy (`src/middleware.ts`) + client role guard in `(dashboard)/layout.tsx`
 
-To learn more about Next.js, take a look at the following resources:
+## Live links
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+> Replace the placeholders below with your own deployed URLs before submitting.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Item | Link |
+| --- | --- |
+| Client (Vercel) | `https://<your-client>.vercel.app` |
+| Server (Render / Railway) | `https://<your-server>.onrender.com` |
 
-## Deploy on Vercel
+## Test logins (seeded demo accounts)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Role | Email | Password |
+| --- | --- | --- |
+| **Admin** | `admin@skillup.com` | `Admin@123` |
+| Instructor | `instructor@skillup.com` | `Instructor@123` |
+| Student | `student@skillup.com` | `Student@123` |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The admin login is required to demonstrate role changes and blocking users. New public registrations always create `STUDENT` accounts.
+
+## Key design decision
+
+**Keep the HttpOnly auth cookie first-party with a Next.js API proxy.** The backend sets a JWT in an `HttpOnly`, `SameSite=Lax` cookie. In production the client and API are deployed on different domains, so calling the API directly from the browser would make the cookie cross-site and browsers could block it. `next.config.ts` therefore proxies `/api/:path*` to `BACKEND_URL`, and production sets `NEXT_PUBLIC_API_URL="/api"`. The browser only ever talks to its own origin, so cookies, logout, and protected routes work reliably without weakening cookie security. Another core decision: the frontend never sends a price — the backend reads the real course price from PostgreSQL and only confirms enrollment after the signed Stripe webhook arrives.
+
+## Setup (local)
+
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
+2. Copy `.env.example` to `.env.local` and set values:
+   ```env
+   NEXT_PUBLIC_API_URL="http://localhost:5000/api"
+   NEXT_PUBLIC_GOOGLE_CLIENT_ID=""
+   ```
+   (Set `NEXT_PUBLIC_GOOGLE_CLIENT_ID` to enable the Google Sign-In button.)
+3. Start the dev server:
+   ```bash
+   npm run dev
+   ```
+   Open `http://localhost:3000`.
+
+Useful commands: `npm run build`, `npm run lint`, `npm run format`.
+
+## Production deployment (Vercel)
+
+1. Deploy the backend first (see backend README) and get its HTTPS URL.
+2. In Vercel project settings, add:
+   - `NEXT_PUBLIC_API_URL` = `/api`
+   - `BACKEND_URL` = `https://<your-backend-host>` (no trailing slash, server-side only)
+   - `NEXT_PUBLIC_GOOGLE_CLIENT_ID` = your Google OAuth Web Client ID (optional)
+3. On the backend set `CLIENT_URL` = `https://<your-client>.vercel.app` and `NODE_ENV=production`. Stripe success/cancel URLs and CORS use `CLIENT_URL`.
+4. Add the Vercel origin to Google OAuth "Authorized JavaScript origins" if Google login is enabled.
+5. Configure the Stripe webhook endpoint `https://<your-backend-host>/api/payments/webhook` and set `STRIPE_WEBHOOK_SECRET` on the backend.
+
+## Payment flow (test mode)
+
+1. Student clicks **Enroll & Pay** on a published course → `POST /api/enrollments/checkout`.
+2. Backend reads the real price, creates a `PENDING` enrollment + payment, and returns a Stripe Checkout URL.
+3. Student pays with a Stripe test card (`4242 4242 4242 4242`).
+4. Stripe calls the signed webhook; only a verified `checkout.session.completed` event with `payment_status: "paid"` marks the payment `SUCCESS` and enrollment `PAID`. Duplicate webhooks are ignored (idempotent).
+5. Locally, forward webhooks with `stripe listen --forward-to localhost:5000/api/payments/webhook` and put the printed `whsec_...` in `backend/.env`.
+
+## Project structure
+
+- `src/app/(public)` — home, course catalog, course details
+- `src/app/(auth)` — login/register pages
+- `src/app/(dashboard)` — role-guarded Student, Instructor, Admin dashboards
+- `src/app/payment` — Stripe success/cancel return pages
+- `src/services` — typed API calls grouped by feature
+- `src/components` — forms, dashboard widgets, shared UI
+- `src/providers` — AuthProvider (loads `/auth/me`) and QueryProvider
+- `src/middleware.ts` — redirects unauthenticated users from `/student`, `/instructor`, `/admin` to `/login?next=...`

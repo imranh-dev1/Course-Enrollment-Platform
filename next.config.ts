@@ -1,12 +1,9 @@
-import type { NextConfig } from "next";
+﻿import type { NextConfig } from "next";
+
+const backendUrl = process.env.BACKEND_URL;
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  experimental: {
-    agentFeedback: true,
-  },
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Tailwind v4 loader for Turbopack (handles @import/@theme/@apply directives).
   turbopack: {
     rules: {
       "*.css": {
@@ -14,6 +11,13 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  // In production, set NEXT_PUBLIC_API_URL="/api" and BACKEND_URL="https://<backend-host>".
+  // Next.js proxies /api/* to Express so the HttpOnly auth cookie stays first-party
+  // (avoids cross-site cookie blocking when frontend and backend use different domains).
+  async rewrites() {
+    if (!backendUrl) return [];
+    return [{ source: "/api/:path*", destination: `${backendUrl}/api/:path*` }];
   },
 };
 
