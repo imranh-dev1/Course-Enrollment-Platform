@@ -1,27 +1,36 @@
-﻿import Link from "next/link";
+﻿import { CheckCircle2 } from "lucide-react";
+import Link from "next/link";
+import { Navbar } from "@/components/shared/navbar";
+import { Button } from "@/components/ui/button";
+
+export const metadata = { title: "Payment Submitted" };
 
 export default function PaymentSuccessPage() {
   return (
-    <div className="mx-auto flex min-h-[60vh] max-w-2xl flex-col items-center justify-center px-4 py-16 text-center">
-      <h1 className="text-3xl font-bold text-slate-900">Payment submitted</h1>
-      <p className="mt-3 text-slate-600">
-        Thank you. If your payment was completed, the server webhook will
-        confirm it and update your enrollment status shortly.
-      </p>
-      <div className="mt-6 flex gap-3">
-        <Link
-          href="/student/enrollments"
-          className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white"
-        >
-          Go to My Enrollments
-        </Link>
-        <Link
-          href="/courses"
-          className="rounded-md border px-4 py-2 text-sm font-medium"
-        >
-          Browse Courses
-        </Link>
-      </div>
+    <div className="flex min-h-screen flex-col">
+      <Navbar />
+      <main className="flex flex-1 items-center justify-center px-4 py-16">
+        <div className="surface max-w-lg p-8 text-center sm:p-10">
+          <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+            <CheckCircle2 className="size-8" aria-hidden="true" />
+          </span>
+          <h1 className="mt-6 text-2xl font-bold tracking-tight">
+            Payment submitted
+          </h1>
+          <p className="mt-3 text-sm leading-6 text-muted-foreground">
+            Thank you. If your payment was completed, the verified Stripe
+            webhook will confirm it and update your enrollment status shortly.
+          </p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <Link href="/student/enrollments">
+              <Button>Go to My Enrollments</Button>
+            </Link>
+            <Link href="/courses">
+              <Button variant="outline">Browse Courses</Button>
+            </Link>
+          </div>
+        </div>
+      </main>
     </div>
   );
 }

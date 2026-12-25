@@ -30,6 +30,8 @@ type Props = {
 
 export function GoogleSignInButton({ onCredential }: Props) {
   const divRef = useRef<HTMLDivElement>(null);
+  const callbackRef = useRef(onCredential);
+  callbackRef.current = onCredential;
 
   useEffect(() => {
     if (!env.googleClientId) return;
@@ -41,7 +43,7 @@ export function GoogleSignInButton({ onCredential }: Props) {
       window.google.accounts.id.initialize({
         client_id: env.googleClientId,
         callback: (response: { credential?: string }) => {
-          if (response.credential) onCredential(response.credential);
+          if (response.credential) callbackRef.current(response.credential);
         },
       });
       divRef.current.innerHTML = "";
@@ -52,12 +54,11 @@ export function GoogleSignInButton({ onCredential }: Props) {
       });
     };
 
-    const existing = document.getElementById(
-      scriptId,
-    ) as HTMLScriptElement | null;
+    const existing = document.getElementById(scriptId);
     if (existing) {
-      renderButton();
-      return;
+      if (window.google) renderButton();
+      else existing.addEventListener("load", renderButton, { once: true });
+      return () => existing.removeEventListener("load", renderButton);
     }
 
     const script = document.createElement("script");
@@ -67,16 +68,21 @@ export function GoogleSignInButton({ onCredential }: Props) {
     script.id = scriptId;
     script.onload = renderButton;
     document.body.appendChild(script);
-  }, [onCredential]);
+
+    return () => {
+      script.removeEventListener("load", renderButton);
+    };
+  }, []);
 
   if (!env.googleClientId) {
     return (
-      <p className="rounded-md border border-dashed p-3 text-xs text-slate-500">
-        Google login is not configured yet. Set{" "}
-        <code>NEXT_PUBLIC_GOOGLE_CLIENT_ID</code> in frontend env.
+      <p className="rounded-lg border border-dashed border-border bg-muted/40 px-3 py-2 text-center text-xs text-muted-foreground">
+        Google sign-in is unavailable until{" "}
+        <code className="font-medium">NEXT_PUBLIC_GOOGLE_CLIENT_ID</code> is
+        configured.
       </p>
     );
   }
 
-  return <div ref={divRef} className="min-h-[44px]" />;
+  return <div ref={divRef} className="flex min-h-[44px] justify-center" />;
 }

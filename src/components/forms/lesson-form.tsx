@@ -1,9 +1,13 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { AlertCircle, Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import type { Lesson } from "@/types";
 
 const lessonFormSchema = z.object({
@@ -65,97 +69,95 @@ export function LessonForm({
   return (
     <form
       onSubmit={handleSubmit(onSubmit)}
-      className="space-y-4 rounded-xl border bg-white p-5 shadow-sm"
+      className="surface space-y-5 p-6"
+      noValidate
     >
-      <h3 className="text-lg font-semibold text-slate-900">
-        {initialValues ? "Edit lesson" : "Add lesson"}
-      </h3>
+      <div>
+        <h3 className="text-lg font-semibold tracking-tight">
+          {initialValues ? "Edit lesson" : "Add lesson"}
+        </h3>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Lessons appear in order of their position number.
+        </p>
+      </div>
 
       {errorMessage ? (
-        <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">
-          {errorMessage}
-        </p>
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800"
+        >
+          <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span>{errorMessage}</span>
+        </div>
       ) : null}
 
       <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
         <div>
-          <label
-            htmlFor="lesson-title"
-            className="mb-1 block text-sm font-medium"
-          >
-            Title
-          </label>
-          <input
+          <Label htmlFor="lesson-title">Lesson title</Label>
+          <Input
             id="lesson-title"
+            placeholder="e.g. Getting started"
+            aria-invalid={!!errors.title}
             {...register("title")}
-            className="w-full rounded-md border px-3 py-2 text-sm"
           />
           {errors.title ? (
-            <p className="mt-1 text-xs text-red-600">{errors.title.message}</p>
+            <p className="field-error">{errors.title.message}</p>
           ) : null}
         </div>
 
         <div>
-          <label
-            htmlFor="lesson-position"
-            className="mb-1 block text-sm font-medium"
-          >
-            Position
-          </label>
-          <input
+          <Label htmlFor="lesson-position">Position</Label>
+          <Input
             id="lesson-position"
             type="number"
             min={1}
+            aria-invalid={!!errors.position}
             {...register("position", { valueAsNumber: true })}
-            className="w-full rounded-md border px-3 py-2 text-sm"
           />
           {errors.position ? (
-            <p className="mt-1 text-xs text-red-600">
-              {errors.position.message}
-            </p>
+            <p className="field-error">{errors.position.message}</p>
           ) : null}
         </div>
       </div>
 
       <div>
-        <label
-          htmlFor="lesson-content"
-          className="mb-1 block text-sm font-medium"
-        >
-          Content
-        </label>
-        <textarea
+        <Label htmlFor="lesson-content">Content</Label>
+        <Textarea
           id="lesson-content"
-          {...register("content")}
           rows={5}
-          className="w-full rounded-md border px-3 py-2 text-sm"
+          placeholder="Lesson notes and description..."
+          aria-invalid={!!errors.content}
+          {...register("content")}
         />
         {errors.content ? (
-          <p className="mt-1 text-xs text-red-600">{errors.content.message}</p>
+          <p className="field-error">{errors.content.message}</p>
         ) : null}
       </div>
 
       <div>
-        <label
-          htmlFor="lesson-video-url"
-          className="mb-1 block text-sm font-medium"
-        >
-          Video URL (optional)
-        </label>
-        <input
+        <Label htmlFor="lesson-video-url">Video URL (optional)</Label>
+        <Input
           id="lesson-video-url"
-          {...register("videoUrl")}
+          type="url"
           placeholder="https://..."
-          className="w-full rounded-md border px-3 py-2 text-sm"
+          aria-invalid={!!errors.videoUrl}
+          {...register("videoUrl")}
         />
         {errors.videoUrl ? (
-          <p className="mt-1 text-xs text-red-600">{errors.videoUrl.message}</p>
+          <p className="field-error">{errors.videoUrl.message}</p>
         ) : null}
       </div>
 
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3 border-t border-border pt-4">
         <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Saving..." : "Save Lesson"}
+          {isSubmitting ? (
+            <>
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              Saving...
+            </>
+          ) : (
+            "Save Lesson"
+          )}
         </Button>
         <Button type="button" variant="outline" onClick={onCancel}>
           Cancel

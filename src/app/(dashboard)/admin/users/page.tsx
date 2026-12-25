@@ -1,12 +1,20 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Search, Users } from "lucide-react";
 import { useState } from "react";
 import { Pagination } from "@/components/dashboard/pagination";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
-import { PageLoading } from "@/components/shared/page-loading";
+import { PageHeader } from "@/components/shared/page-header";
+import { TableSkeleton } from "@/components/shared/skeleton";
+import { TableShell } from "@/components/shared/table-shell";
+import { useToast } from "@/components/shared/toast";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
 import { getErrorMessage } from "@/lib/error-message";
+import { formatDate } from "@/lib/format";
 import { useAuth } from "@/providers/auth-provider";
 import {
   getAdminUsers,
@@ -18,10 +26,10 @@ import type { Role } from "@/types";
 export default function AdminUsersPage() {
   const queryClient = useQueryClient();
   const { user: currentUser } = useAuth();
+  const { success, error: showError } = useToast();
   const [search, setSearch] = useState("");
   const [role, setRole] = useState("");
   const [page, setPage] = useState(1);
-  const [actionError, setActionError] = useState<string | null>(null);
 
   const usersQuery = useQuery({
     queryKey: ["admin", "users", { search, role, page }],
@@ -40,158 +48,174 @@ export default function AdminUsersPage() {
   const roleMutation = useMutation({
     mutationFn: ({ id, nextRole }: { id: string; nextRole: Role }) =>
       updateUserRole(id, nextRole),
-    onSuccess: () => {
-      setActionError(null);
+    onSuccess: (_res, { nextRole }) => {
+      success(`Role updated to ${nextRole}.`);
       refresh();
     },
     onError: (error) =>
-      setActionError(getErrorMessage(error, "Could not update role.")),
+      showError(getErrorMessage(error, "Could not update role.")),
   });
 
   const blockMutation = useMutation({
     mutationFn: ({ id, isBlocked }: { id: string; isBlocked: boolean }) =>
       updateUserBlock(id, isBlocked),
-    onSuccess: () => {
-      setActionError(null);
+    onSuccess: (_res, { isBlocked }) => {
+      success(isBlocked ? "User blocked." : "User unblocked.");
       refresh();
     },
     onError: (error) =>
-      setActionError(getErrorMessage(error, "Could not update block status.")),
+      showError(getErrorMessage(error, "Could not update block status.")),
   });
 
   const users = usersQuery.data?.data.items ?? [];
   const meta = usersQuery.data?.data.meta;
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Users</h1>
-        <p className="mt-1 text-slate-600">
-          Change roles or block/unblock accounts.
-        </p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Users"
+        description="Change roles or block and unblock accounts."
+      />
 
-      {actionError ? <ErrorState message={actionError} /> : null}
-
-      <div className="grid gap-3 rounded-xl border bg-white p-4 shadow-sm sm:grid-cols-3">
-        <input
-          value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
-            setPage(1);
-          }}
-          placeholder="Search name or email..."
-          className="rounded-md border px-3 py-2 text-sm outline-none focus:border-teal-500"
-        />
-        <select
-          value={role}
-          onChange={(e) => {
-            setRole(e.target.value);
-            setPage(1);
-          }}
-          className="rounded-md border px-3 py-2 text-sm outline-none focus:border-teal-500"
-        >
-          <option value="">All roles</option>
-          <option value="STUDENT">STUDENT</option>
-          <option value="INSTRUCTOR">INSTRUCTOR</option>
-          <option value="ADMIN">ADMIN</option>
-        </select>
-        <p className="self-center text-sm text-slate-500">
+      <div className="surface grid gap-4 p-4 sm:grid-cols-3">
+        <div>
+          <Label htmlFor="admin-user-search">Search</Label>
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <Input
+              id="admin-user-search"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Search name or email..."
+              className="pl-9"
+            />
+          </div>
+        </div>
+        <div>
+          <Label htmlFor="admin-user-role">Role</Label>
+          <Select
+            id="admin-user-role"
+            value={role}
+            onChange={(e) => {
+              setRole(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="">All roles</option>
+            <option value="STUDENT">Student</option>
+            <option value="INSTRUCTOR">Instructor</option>
+            <option value="ADMIN">Admin</option>
+          </Select>
+        </div>
+        <p className="self-end pb-2.5 text-sm text-muted-foreground">
           {meta?.total ?? 0} users
         </p>
       </div>
 
-      {usersQuery.isLoading ? <PageLoading message="Loading users..." /> : null}
-      {usersQuery.isError ? (
+      {usersQuery.isLoading ? (
+        <TableSkeleton rows={6} />
+      ) : usersQuery.isError ? (
         <ErrorState
           message={getErrorMessage(usersQuery.error, "Failed to load users.")}
+          onRetry={() => void usersQuery.refetch()}
         />
       ) : users.length === 0 ? (
         <EmptyState
+          icon={Users}
           title="No users found"
-          description="Try changing your search or filter."
+          description="Try changing your search or role filter."
         />
       ) : (
-        <div className="overflow-x-auto rounded-xl border bg-white shadow-sm">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b bg-slate-50 text-xs uppercase text-slate-500">
-              <tr>
-                <th className="px-4 py-3">Name</th>
-                <th className="px-4 py-3">Email</th>
-                <th className="px-4 py-3">Role</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Joined</th>
-                <th className="px-4 py-3">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {users.map((item) => {
-                const isSelf = item.id === currentUser?.id;
-                return (
-                  <tr key={item.id} className="border-b last:border-b-0">
-                    <td className="px-4 py-3 font-medium text-slate-900">
-                      {item.name}{" "}
-                      {isSelf ? (
-                        <span className="text-xs text-slate-500">(you)</span>
-                      ) : null}
-                    </td>
-                    <td className="px-4 py-3 text-slate-600">{item.email}</td>
-                    <td className="px-4 py-3">
-                      <select
-                        value={item.role}
-                        disabled={isSelf || roleMutation.isPending}
-                        onChange={(e) =>
-                          roleMutation.mutate({
-                            id: item.id,
-                            nextRole: e.target.value as Role,
-                          })
-                        }
-                        className="rounded-md border px-2 py-1 text-sm disabled:opacity-50"
-                      >
-                        <option value="STUDENT">STUDENT</option>
-                        <option value="INSTRUCTOR">INSTRUCTOR</option>
-                        <option value="ADMIN">ADMIN</option>
-                      </select>
-                    </td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`inline-block rounded-full px-2.5 py-1 text-xs font-medium ${
-                          item.isBlocked
-                            ? "bg-red-50 text-red-700"
-                            : "bg-green-50 text-green-700"
-                        }`}
-                      >
-                        {item.isBlocked ? "BLOCKED" : "ACTIVE"}
+        <TableShell>
+          <thead>
+            <tr>
+              <th className="table-head">Name</th>
+              <th className="table-head">Email</th>
+              <th className="table-head">Role</th>
+              <th className="table-head">Status</th>
+              <th className="table-head">Joined</th>
+              <th className="table-head">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {users.map((item) => {
+              const isSelf = item.id === currentUser?.id;
+              return (
+                <tr
+                  key={item.id}
+                  className="border-b border-border last:border-b-0 hover:bg-muted/30"
+                >
+                  <td className="table-cell font-medium">
+                    {item.name}{" "}
+                    {isSelf ? (
+                      <span className="text-xs font-normal text-muted-foreground">
+                        (you)
                       </span>
-                    </td>
-                    <td className="px-4 py-3 text-slate-500">
-                      {item.createdAt
-                        ? new Date(item.createdAt).toLocaleDateString()
-                        : "—"}
-                    </td>
-                    <td className="px-4 py-3">
-                      <button
-                        type="button"
-                        disabled={isSelf || blockMutation.isPending}
-                        onClick={() =>
-                          blockMutation.mutate({
-                            id: item.id,
-                            isBlocked: !item.isBlocked,
-                          })
-                        }
-                        className={`text-sm font-medium hover:underline disabled:opacity-50 ${
-                          item.isBlocked ? "text-teal-700" : "text-red-600"
-                        }`}
-                      >
-                        {item.isBlocked ? "Unblock" : "Block"}
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                    ) : null}
+                  </td>
+                  <td className="table-cell text-muted-foreground">
+                    {item.email}
+                  </td>
+                  <td className="table-cell">
+                    <Select
+                      aria-label={`Role for ${item.name}`}
+                      value={item.role}
+                      disabled={isSelf || roleMutation.isPending}
+                      onChange={(e) =>
+                        roleMutation.mutate({
+                          id: item.id,
+                          nextRole: e.target.value as Role,
+                        })
+                      }
+                      className="h-8 w-36 text-xs"
+                    >
+                      <option value="STUDENT">STUDENT</option>
+                      <option value="INSTRUCTOR">INSTRUCTOR</option>
+                      <option value="ADMIN">ADMIN</option>
+                    </Select>
+                  </td>
+                  <td className="table-cell">
+                    <span
+                      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
+                        item.isBlocked
+                          ? "bg-red-50 text-red-700"
+                          : "bg-emerald-50 text-emerald-700"
+                      }`}
+                    >
+                      {item.isBlocked ? "BLOCKED" : "ACTIVE"}
+                    </span>
+                  </td>
+                  <td className="table-cell text-muted-foreground">
+                    {formatDate(item.createdAt)}
+                  </td>
+                  <td className="table-cell">
+                    <button
+                      type="button"
+                      disabled={isSelf || blockMutation.isPending}
+                      onClick={() =>
+                        blockMutation.mutate({
+                          id: item.id,
+                          isBlocked: !item.isBlocked,
+                        })
+                      }
+                      className={`text-sm font-medium hover:underline disabled:opacity-50 ${
+                        item.isBlocked ? "text-primary" : "text-red-600"
+                      }`}
+                    >
+                      {item.isBlocked ? "Unblock" : "Block"}
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </TableShell>
       )}
 
       <Pagination meta={meta} onPageChange={setPage} />

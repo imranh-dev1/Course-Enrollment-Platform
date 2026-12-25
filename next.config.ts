@@ -1,6 +1,12 @@
 ﻿import type { NextConfig } from "next";
 
-const backendUrl = process.env.BACKEND_URL;
+const backendUrl = process.env.BACKEND_URL?.trim().replace(/\/+$/, "");
+
+if (process.env.VERCEL && !backendUrl) {
+  throw new Error(
+    "BACKEND_URL is required on Vercel so /api/* can proxy to the backend.",
+  );
+}
 
 const nextConfig: NextConfig = {
   // Tailwind v4 loader for Turbopack (handles @import/@theme/@apply directives).
@@ -12,9 +18,8 @@ const nextConfig: NextConfig = {
       },
     },
   },
-  // In production, set NEXT_PUBLIC_API_URL="/api" and BACKEND_URL="https://<backend-host>".
-  // Next.js proxies /api/* to Express so the HttpOnly auth cookie stays first-party
-  // (avoids cross-site cookie blocking when frontend and backend use different domains).
+  // Proxy /api/* to the Express backend so the HttpOnly auth cookie stays
+  // first-party (avoids cross-site cookie blocking across domains).
   async rewrites() {
     if (!backendUrl) return [];
     return [{ source: "/api/:path*", destination: `${backendUrl}/api/:path*` }];

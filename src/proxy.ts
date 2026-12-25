@@ -1,8 +1,9 @@
-﻿import { type NextRequest, NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 
 const protectedPrefixes = ["/student", "/instructor", "/admin"];
 
-export function middleware(request: NextRequest) {
+// Next.js 16 proxy convention (replaces the deprecated middleware.ts).
+export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const isProtected = protectedPrefixes.some((prefix) =>
     pathname.startsWith(prefix),
@@ -12,8 +13,8 @@ export function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // We only check cookie presence here (edge-friendly).
-  // Real auth/role verification happens on backend and in client dashboard guard.
+  // Only check cookie presence here (edge-friendly).
+  // Real auth/role verification happens on the backend and in DashboardLayout.
   const token = request.cookies.get("skillup_token")?.value;
 
   if (!token) {

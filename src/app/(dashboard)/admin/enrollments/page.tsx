@@ -1,13 +1,20 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { BookOpen } from "lucide-react";
 import { useState } from "react";
 import { Pagination } from "@/components/dashboard/pagination";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
-import { PageLoading } from "@/components/shared/page-loading";
+import { PageHeader } from "@/components/shared/page-header";
+import { TableSkeleton } from "@/components/shared/skeleton";
+import { TableShell } from "@/components/shared/table-shell";
+import { useToast } from "@/components/shared/toast";
+import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
 import { getErrorMessage } from "@/lib/error-message";
+import { formatCurrency, formatDate } from "@/lib/format";
 import {
   getAdminEnrollments,
   updateEnrollmentStatus,
@@ -24,9 +31,9 @@ const statuses: Enrollment["status"][] = [
 
 export default function AdminEnrollmentsPage() {
   const queryClient = useQueryClient();
+  const { success, error: showError } = useToast();
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
-  const [actionError, setActionError] = useState<string | null>(null);
 
   const enrollmentsQuery = useQuery({
     queryKey: ["admin", "enrollments", { status, page }],
@@ -46,130 +53,135 @@ export default function AdminEnrollmentsPage() {
       id: string;
       nextStatus: Enrollment["status"];
     }) => updateEnrollmentStatus(id, nextStatus),
-    onSuccess: () => {
-      setActionError(null);
+    onSuccess: (_res, { nextStatus }) => {
+      success(`Enrollment status updated to ${nextStatus}.`);
       void queryClient.invalidateQueries({
         queryKey: ["admin", "enrollments"],
       });
       void queryClient.invalidateQueries({ queryKey: ["dashboard", "admin"] });
     },
     onError: (error) =>
-      setActionError(getErrorMessage(error, "Could not update status.")),
+      showError(getErrorMessage(error, "Could not update status.")),
   });
 
   const enrollments = enrollmentsQuery.data?.data.items ?? [];
   const meta = enrollmentsQuery.data?.data.meta;
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">All Enrollments</h1>
-        <p className="mt-1 text-slate-600">
-          Monitor enrollment status across the platform.
+    <div className="space-y-6">
+      <PageHeader
+        title="All Enrollments"
+        description="Monitor enrollment status across the platform."
+      />
+
+      <div className="surface flex flex-wrap items-end gap-4 p-4">
+        <div>
+          <Label htmlFor="admin-enrollment-status">Filter by status</Label>
+          <Select
+            id="admin-enrollment-status"
+            value={status}
+            onChange={(e) => {
+              setStatus(e.target.value);
+              setPage(1);
+            }}
+            className="w-48"
+          >
+            <option value="">All statuses</option>
+            {statuses.map((item) => (
+              <option key={item} value={item}>
+                {item}
+              </option>
+            ))}
+          </Select>
+        </div>
+        <p className="pb-2.5 text-sm text-muted-foreground">
+          {meta?.total ?? 0} enrollments
         </p>
       </div>
 
-      {actionError ? <ErrorState message={actionError} /> : null}
-
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-white p-4 shadow-sm">
-        <select
-          value={status}
-          onChange={(e) => {
-            setStatus(e.target.value);
-            setPage(1);
-          }}
-          className="rounded-md border px-3 py-2 text-sm outline-none focus:border-teal-500"
-        >
-          <option value="">All statuses</option>
-          {statuses.map((item) => (
-            <option key={item} value={item}>
-              {item}
-            </option>
-          ))}
-        </select>
-        <p className="text-sm text-slate-500">{meta?.total ?? 0} enrollments</p>
-      </div>
-
       {enrollmentsQuery.isLoading ? (
-        <PageLoading message="Loading enrollments..." />
-      ) : null}
-      {enrollmentsQuery.isError ? (
+        <TableSkeleton rows={6} />
+      ) : enrollmentsQuery.isError ? (
         <ErrorState
           message={getErrorMessage(
             enrollmentsQuery.error,
             "Failed to load enrollments.",
           )}
+          onRetry={() => void enrollmentsQuery.refetch()}
         />
       ) : enrollments.length === 0 ? (
         <EmptyState
+          icon={BookOpen}
           title="No enrollments found"
-          description="Try changing your filter."
+          description="Try changing your status filter."
         />
       ) : (
-        <div className="overflow-x-auto rounded-xl border bg-white shadow-sm">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b bg-slate-50 text-xs uppercase text-slate-500">
-              <tr>
-                <th className="px-4 py-3">Student</th>
-                <th className="px-4 py-3">Course</th>
-                <th className="px-4 py-3">Enrollment</th>
-                <th className="px-4 py-3">Payment</th>
-                <th className="px-4 py-3">Amount</th>
-                <th className="px-4 py-3">Date</th>
-                <th className="px-4 py-3">Update status</th>
+        <TableShell>
+          <thead>
+            <tr>
+              <th className="table-head">Student</th>
+              <th className="table-head">Course</th>
+              <th className="table-head">Enrollment</th>
+              <th className="table-head">Payment</th>
+              <th className="table-head">Amount</th>
+              <th className="table-head">Date</th>
+              <th className="table-head">Update status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {enrollments.map((enrollment) => (
+              <tr
+                key={enrollment.id}
+                className="border-b border-border last:border-b-0 hover:bg-muted/30"
+              >
+                <td className="table-cell font-medium">
+                  {enrollment.student?.name ?? "Student"}
+                </td>
+                <td className="table-cell text-muted-foreground">
+                  {enrollment.course?.title ?? "Course"}
+                </td>
+                <td className="table-cell">
+                  <StatusBadge status={enrollment.status} />
+                </td>
+                <td className="table-cell">
+                  {enrollment.payment ? (
+                    <StatusBadge status={enrollment.payment.status} />
+                  ) : (
+                    <span className="text-muted-foreground">-</span>
+                  )}
+                </td>
+                <td className="table-cell">
+                  {enrollment.payment
+                    ? formatCurrency(enrollment.payment.amount)
+                    : "-"}
+                </td>
+                <td className="table-cell text-muted-foreground">
+                  {formatDate(enrollment.createdAt)}
+                </td>
+                <td className="table-cell">
+                  <Select
+                    aria-label={`Status for enrollment ${enrollment.id}`}
+                    value={enrollment.status}
+                    disabled={statusMutation.isPending}
+                    onChange={(e) =>
+                      statusMutation.mutate({
+                        id: enrollment.id,
+                        nextStatus: e.target.value as Enrollment["status"],
+                      })
+                    }
+                    className="h-8 w-36 text-xs"
+                  >
+                    {statuses.map((item) => (
+                      <option key={item} value={item}>
+                        {item}
+                      </option>
+                    ))}
+                  </Select>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {enrollments.map((enrollment) => (
-                <tr key={enrollment.id} className="border-b last:border-b-0">
-                  <td className="px-4 py-3 font-medium text-slate-900">
-                    {enrollment.student?.name ?? "Student"}
-                  </td>
-                  <td className="px-4 py-3 text-slate-600">
-                    {enrollment.course?.title ?? "Course"}
-                  </td>
-                  <td className="px-4 py-3">
-                    <StatusBadge status={enrollment.status} />
-                  </td>
-                  <td className="px-4 py-3">
-                    {enrollment.payment ? (
-                      <StatusBadge status={enrollment.payment.status} />
-                    ) : (
-                      <span className="text-slate-500">—</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3">
-                    {enrollment.payment
-                      ? `$${Number(enrollment.payment.amount).toFixed(2)}`
-                      : "—"}
-                  </td>
-                  <td className="px-4 py-3 text-slate-500">
-                    {new Date(enrollment.createdAt).toLocaleDateString()}
-                  </td>
-                  <td className="px-4 py-3">
-                    <select
-                      value={enrollment.status}
-                      disabled={statusMutation.isPending}
-                      onChange={(e) =>
-                        statusMutation.mutate({
-                          id: enrollment.id,
-                          nextStatus: e.target.value as Enrollment["status"],
-                        })
-                      }
-                      className="rounded-md border px-2 py-1 text-sm disabled:opacity-50"
-                    >
-                      {statuses.map((item) => (
-                        <option key={item} value={item}>
-                          {item}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </TableShell>
       )}
 
       <Pagination meta={meta} onPageChange={setPage} />

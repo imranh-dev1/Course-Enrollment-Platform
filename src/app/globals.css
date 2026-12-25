@@ -49,72 +49,68 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  --background: oklch(0.982 0.004 210);
+  --foreground: oklch(0.21 0.02 245);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --card-foreground: oklch(0.21 0.02 245);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.518 0.253 323.949);
-  --primary-foreground: oklch(0.977 0.017 320.058);
-  --secondary: oklch(0.967 0.001 286.375);
-  --secondary-foreground: oklch(0.21 0.006 285.885);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.833 0.145 321.434);
-  --chart-2: oklch(0.667 0.295 322.15);
-  --chart-3: oklch(0.591 0.293 322.896);
-  --chart-4: oklch(0.518 0.253 323.949);
-  --chart-5: oklch(0.452 0.211 324.591);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.591 0.293 322.896);
-  --sidebar-primary-foreground: oklch(0.977 0.017 320.058);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --popover-foreground: oklch(0.21 0.02 245);
+  /* Brand teal, matching the existing SkillUp palette. */
+  --primary: oklch(0.547 0.102 191);
+  --primary-foreground: oklch(0.99 0.01 190);
+  --secondary: oklch(0.962 0.008 200);
+  --secondary-foreground: oklch(0.27 0.025 240);
+  --muted: oklch(0.958 0.006 220);
+  --muted-foreground: oklch(0.52 0.02 245);
+  --accent: oklch(0.955 0.025 190);
+  --accent-foreground: oklch(0.35 0.08 190);
+  --destructive: oklch(0.577 0.22 25);
+  --border: oklch(0.915 0.008 230);
+  --input: oklch(0.915 0.008 230);
+  --ring: oklch(0.547 0.102 191);
+  --chart-1: oklch(0.72 0.11 190);
+  --chart-2: oklch(0.6 0.11 195);
+  --chart-3: oklch(0.547 0.102 191);
+  --chart-4: oklch(0.45 0.09 200);
+  --chart-5: oklch(0.35 0.07 210);
+  --radius: 0.75rem;
+  --sidebar: oklch(1 0 0);
+  --sidebar-foreground: oklch(0.21 0.02 245);
+  --sidebar-primary: oklch(0.547 0.102 191);
+  --sidebar-primary-foreground: oklch(0.99 0.01 190);
+  --sidebar-accent: oklch(0.955 0.025 190);
+  --sidebar-accent-foreground: oklch(0.35 0.08 190);
+  --sidebar-border: oklch(0.915 0.008 230);
+  --sidebar-ring: oklch(0.547 0.102 191);
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.452 0.211 324.591);
-  --primary-foreground: oklch(0.977 0.017 320.058);
-  --secondary: oklch(0.274 0.006 286.033);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.833 0.145 321.434);
-  --chart-2: oklch(0.667 0.295 322.15);
-  --chart-3: oklch(0.591 0.293 322.896);
-  --chart-4: oklch(0.518 0.253 323.949);
-  --chart-5: oklch(0.452 0.211 324.591);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.667 0.295 322.15);
-  --sidebar-primary-foreground: oklch(0.977 0.017 320.058);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: oklch(0.16 0.015 240);
+  --foreground: oklch(0.97 0.005 210);
+  --card: oklch(0.21 0.018 240);
+  --card-foreground: oklch(0.97 0.005 210);
+  --popover: oklch(0.21 0.018 240);
+  --popover-foreground: oklch(0.97 0.005 210);
+  --primary: oklch(0.65 0.1 190);
+  --primary-foreground: oklch(0.16 0.02 240);
+  --secondary: oklch(0.27 0.018 240);
+  --secondary-foreground: oklch(0.97 0.005 210);
+  --muted: oklch(0.27 0.018 240);
+  --muted-foreground: oklch(0.7 0.015 240);
+  --accent: oklch(0.28 0.035 195);
+  --accent-foreground: oklch(0.97 0.005 210);
+  --destructive: oklch(0.65 0.19 25);
+  --border: oklch(1 0 0 / 12%);
+  --input: oklch(1 0 0 / 16%);
+  --ring: oklch(0.65 0.1 190);
+  --sidebar: oklch(0.21 0.018 240);
+  --sidebar-foreground: oklch(0.97 0.005 210);
+  --sidebar-primary: oklch(0.65 0.1 190);
+  --sidebar-primary-foreground: oklch(0.16 0.02 240);
+  --sidebar-accent: oklch(0.28 0.035 195);
+  --sidebar-accent-foreground: oklch(0.97 0.005 210);
+  --sidebar-border: oklch(1 0 0 / 12%);
+  --sidebar-ring: oklch(0.65 0.1 190);
 }
 
 @layer base {
@@ -129,6 +125,60 @@
     cursor: pointer;
   }
   html {
-    @apply font-sans;
+    @apply font-sans scroll-smooth;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
+  }
+  ::selection {
+    @apply bg-primary/20 text-foreground;
+  }
+}
+
+@layer components {
+  .surface {
+    @apply rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(15,23,42,0.04)];
+  }
+
+  .field-input {
+    @apply flex h-10 w-full rounded-lg border border-input bg-white px-3 py-2 text-sm text-foreground shadow-xs transition-colors placeholder:text-muted-foreground/75 hover:border-primary/40 focus:border-primary focus:outline-none focus:ring-3 focus:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-60 aria-[invalid=true]:border-destructive aria-[invalid=true]:focus:ring-destructive/15;
+  }
+
+  .field-label {
+    @apply mb-1.5 block text-sm font-medium text-foreground;
+  }
+
+  .field-error {
+    @apply mt-1.5 text-xs font-medium text-destructive;
+  }
+
+  .table-head {
+    @apply border-b border-border bg-muted/50 px-4 py-3 text-left text-xs font-semibold tracking-wide text-muted-foreground uppercase;
+  }
+
+  .table-cell {
+    @apply px-4 py-3.5 align-middle text-sm;
+  }
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    /* biome-ignore lint/complexity/noImportantStyles: reduced motion must override utility animation classes */
+    animation-duration: 0.01ms !important;
+    /* biome-ignore lint/complexity/noImportantStyles: reduced motion must override utility animation classes */
+    animation-iteration-count: 1 !important;
+    /* biome-ignore lint/complexity/noImportantStyles: reduced motion must override utility animation classes */
+    transition-duration: 0.01ms !important;
   }
 }

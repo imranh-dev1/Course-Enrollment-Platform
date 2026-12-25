@@ -1,13 +1,17 @@
 ﻿"use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { AlertCircle, Eye, EyeOff, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { GoogleSignInButton } from "@/components/forms/google-signin-button";
+import { useToast } from "@/components/shared/toast";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { getErrorMessage } from "@/lib/error-message";
 import { useAuth } from "@/providers/auth-provider";
 
@@ -19,13 +23,28 @@ const registerSchema = z.object({
 
 type RegisterFormValues = z.infer<typeof registerSchema>;
 
+function getDashboardPath(role: string) {
+  if (role === "ADMIN") return "/admin";
+  if (role === "INSTRUCTOR") return "/instructor";
+  return "/student";
+}
+
+function getSafeNextPath(nextPath: string | null) {
+  if (!nextPath || !nextPath.startsWith("/") || nextPath.startsWith("//")) {
+    return null;
+  }
+  return nextPath;
+}
+
 export function RegisterForm() {
   const { register: registerUser, loginWithGoogle } = useAuth();
+  const { success } = useToast();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const nextPath = searchParams.get("next");
+  const nextPath = getSafeNextPath(searchParams.get("next"));
   const [serverError, setServerError] = useState<string | null>(null);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const {
     register,
@@ -35,21 +54,21 @@ export function RegisterForm() {
     resolver: zodResolver(registerSchema),
   });
 
+  const finishRegistration = (role: string, message: string) => {
+    success(message);
+    router.push(nextPath || getDashboardPath(role));
+    router.refresh();
+  };
+
   const onSubmit = async (values: RegisterFormValues) => {
     setServerError(null);
     try {
       const user = await registerUser(values);
-      const destination =
-        nextPath ||
-        (user.role === "ADMIN"
-          ? "/admin"
-          : user.role === "INSTRUCTOR"
-            ? "/instructor"
-            : "/student");
-      router.push(destination);
-      router.refresh();
+      finishRegistration(user.role, "Account created. Welcome to SkillUp!");
     } catch (err) {
-      setServerError(getErrorMessage(err, "Registration failed."));
+      setServerError(
+        getErrorMessage(err, "Registration failed. Please try again."),
+      );
     }
   };
 
@@ -58,15 +77,7 @@ export function RegisterForm() {
     setGoogleLoading(true);
     try {
       const user = await loginWithGoogle(credential);
-      const destination =
-        nextPath ||
-        (user.role === "ADMIN"
-          ? "/admin"
-          : user.role === "INSTRUCTOR"
-            ? "/instructor"
-            : "/student");
-      router.push(destination);
-      router.refresh();
+      finishRegistration(user.role, "Signed in with Google.");
     } catch (err) {
       setServerError(getErrorMessage(err, "Google sign-in failed."));
     } finally {
@@ -75,73 +86,92 @@ export function RegisterForm() {
   };
 
   return (
-    <div className="rounded-2xl border bg-white p-6 shadow-sm">
-      <h1 className="text-2xl font-bold text-slate-900">Create your account</h1>
-      <p className="mt-2 text-sm text-slate-600">
-        Join SkillUp and start learning.
+    <div className="surface w-full p-6 sm:p-8">
+      <h1 className="text-2xl font-bold tracking-tight">Create your account</h1>
+      <p className="mt-1.5 text-sm text-muted-foreground">
+        Join SkillUp and start learning today.
       </p>
 
       {serverError ? (
-        <p className="mt-4 rounded-md bg-red-50 p-3 text-sm text-red-700">
-          {serverError}
-        </p>
+        <div
+          role="alert"
+          className="mt-5 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800"
+        >
+          <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span>{serverError}</span>
+        </div>
       ) : null}
 
-      <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-4">
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        className="mt-6 space-y-4"
+        noValidate
+      >
         <div>
-          <label
-            htmlFor="register-name"
-            className="mb-1 block text-sm font-medium text-slate-700"
-          >
-            Full name
-          </label>
-          <input
+          <Label htmlFor="register-name">Full name</Label>
+          <Input
             id="register-name"
-            type="text"
+            autoComplete="name"
+            placeholder="Your full name"
+            aria-invalid={!!errors.name}
+            aria-describedby={errors.name ? "register-name-error" : undefined}
             {...register("name")}
-            className="w-full rounded-md border px-3 py-2 text-sm outline-none focus:border-teal-500"
-            placeholder="Your name"
           />
           {errors.name ? (
-            <p className="mt-1 text-xs text-red-600">{errors.name.message}</p>
+            <p id="register-name-error" className="field-error">
+              {errors.name.message}
+            </p>
           ) : null}
         </div>
 
         <div>
-          <label
-            htmlFor="register-email"
-            className="mb-1 block text-sm font-medium text-slate-700"
-          >
-            Email
-          </label>
-          <input
+          <Label htmlFor="register-email">Email</Label>
+          <Input
             id="register-email"
             type="email"
-            {...register("email")}
-            className="w-full rounded-md border px-3 py-2 text-sm outline-none focus:border-teal-500"
+            autoComplete="email"
             placeholder="you@example.com"
+            aria-invalid={!!errors.email}
+            aria-describedby={errors.email ? "register-email-error" : undefined}
+            {...register("email")}
           />
           {errors.email ? (
-            <p className="mt-1 text-xs text-red-600">{errors.email.message}</p>
+            <p id="register-email-error" className="field-error">
+              {errors.email.message}
+            </p>
           ) : null}
         </div>
 
         <div>
-          <label
-            htmlFor="register-password"
-            className="mb-1 block text-sm font-medium text-slate-700"
-          >
-            Password
-          </label>
-          <input
-            id="register-password"
-            type="password"
-            {...register("password")}
-            className="w-full rounded-md border px-3 py-2 text-sm outline-none focus:border-teal-500"
-            placeholder="At least 6 characters"
-          />
+          <Label htmlFor="register-password">Password</Label>
+          <div className="relative">
+            <Input
+              id="register-password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="new-password"
+              placeholder="At least 6 characters"
+              className="pr-10"
+              aria-invalid={!!errors.password}
+              aria-describedby={
+                errors.password ? "register-password-error" : undefined
+              }
+              {...register("password")}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((value) => !value)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1.5 text-muted-foreground hover:text-foreground"
+            >
+              {showPassword ? (
+                <EyeOff className="size-4" aria-hidden="true" />
+              ) : (
+                <Eye className="size-4" aria-hidden="true" />
+              )}
+            </button>
+          </div>
           {errors.password ? (
-            <p className="mt-1 text-xs text-red-600">
+            <p id="register-password-error" className="field-error">
               {errors.password.message}
             </p>
           ) : null}
@@ -152,28 +182,39 @@ export function RegisterForm() {
           className="w-full"
           disabled={isSubmitting || googleLoading}
         >
-          {isSubmitting ? "Creating account..." : "Create account"}
+          {isSubmitting ? (
+            <>
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              Creating account...
+            </>
+          ) : (
+            "Create account"
+          )}
         </Button>
       </form>
 
-      <div className="my-5 flex items-center gap-3">
-        <div className="h-px flex-1 bg-slate-200" />
-        <span className="text-xs text-slate-500">or</span>
-        <div className="h-px flex-1 bg-slate-200" />
+      <div className="my-6 flex items-center gap-3">
+        <div className="h-px flex-1 bg-border" />
+        <span className="text-xs font-medium text-muted-foreground uppercase">
+          or continue with
+        </span>
+        <div className="h-px flex-1 bg-border" />
       </div>
 
       <GoogleSignInButton onCredential={handleGoogle} />
       {googleLoading ? (
-        <p className="mt-2 text-xs text-slate-500">Signing in with Google...</p>
+        <p className="mt-2 text-center text-xs text-muted-foreground">
+          Signing in with Google...
+        </p>
       ) : null}
 
-      <p className="mt-5 text-sm text-slate-600">
+      <p className="mt-6 text-center text-sm text-muted-foreground">
         Already have an account?{" "}
         <Link
           href={
             nextPath ? `/login?next=${encodeURIComponent(nextPath)}` : "/login"
           }
-          className="font-medium text-teal-700 hover:underline"
+          className="font-semibold text-primary hover:underline"
         >
           Login
         </Link>

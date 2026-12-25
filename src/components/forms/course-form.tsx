@@ -1,10 +1,15 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { AlertCircle, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { getCategories } from "@/services/course.service";
 import type { Course } from "@/types";
 
@@ -65,86 +70,77 @@ export function CourseForm({
   return (
     <form
       onSubmit={handleSubmit(onSubmit)}
-      className="space-y-4 rounded-xl border bg-white p-5 shadow-sm"
+      className="surface space-y-5 p-6"
+      noValidate
     >
-      <h3 className="text-lg font-semibold text-slate-900">
-        {initialValues ? "Edit course" : "Create course"}
-      </h3>
+      <div>
+        <h3 className="text-lg font-semibold tracking-tight">
+          {initialValues ? "Edit course" : "Create course"}
+        </h3>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Fill in the details below. Courses can be saved as drafts first.
+        </p>
+      </div>
 
       {errorMessage ? (
-        <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">
-          {errorMessage}
-        </p>
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-800"
+        >
+          <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span>{errorMessage}</span>
+        </div>
       ) : null}
 
       <div>
-        <label
-          htmlFor="course-title"
-          className="mb-1 block text-sm font-medium"
-        >
-          Title
-        </label>
-        <input
+        <Label htmlFor="course-title">Course title</Label>
+        <Input
           id="course-title"
+          placeholder="e.g. Modern Web Development"
+          aria-invalid={!!errors.title}
           {...register("title")}
-          className="w-full rounded-md border px-3 py-2 text-sm"
         />
         {errors.title ? (
-          <p className="mt-1 text-xs text-red-600">{errors.title.message}</p>
+          <p className="field-error">{errors.title.message}</p>
         ) : null}
       </div>
 
       <div>
-        <label
-          htmlFor="course-description"
-          className="mb-1 block text-sm font-medium"
-        >
-          Description
-        </label>
-        <textarea
+        <Label htmlFor="course-description">Description</Label>
+        <Textarea
           id="course-description"
-          {...register("description")}
           rows={4}
-          className="w-full rounded-md border px-3 py-2 text-sm"
+          placeholder="What will students learn?"
+          aria-invalid={!!errors.description}
+          {...register("description")}
         />
         {errors.description ? (
-          <p className="mt-1 text-xs text-red-600">
-            {errors.description.message}
-          </p>
+          <p className="field-error">{errors.description.message}</p>
         ) : null}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label
-            htmlFor="course-price"
-            className="mb-1 block text-sm font-medium"
-          >
-            Price (USD)
-          </label>
-          <input
+          <Label htmlFor="course-price">Price (USD)</Label>
+          <Input
             id="course-price"
             type="number"
             step="0.01"
+            min="0"
+            aria-invalid={!!errors.price}
             {...register("price", { valueAsNumber: true })}
-            className="w-full rounded-md border px-3 py-2 text-sm"
           />
           {errors.price ? (
-            <p className="mt-1 text-xs text-red-600">{errors.price.message}</p>
+            <p className="field-error">{errors.price.message}</p>
           ) : null}
         </div>
 
         <div>
-          <label
-            htmlFor="course-category"
-            className="mb-1 block text-sm font-medium"
-          >
-            Category
-          </label>
-          <select
+          <Label htmlFor="course-category">Category</Label>
+          <Select
             id="course-category"
+            aria-invalid={!!errors.categoryId}
             {...register("categoryId")}
-            className="w-full rounded-md border px-3 py-2 text-sm"
           >
             <option value="">Select a category</option>
             {categories.map((cat) => (
@@ -152,52 +148,44 @@ export function CourseForm({
                 {cat.name}
               </option>
             ))}
-          </select>
+          </Select>
           {errors.categoryId ? (
-            <p className="mt-1 text-xs text-red-600">
-              {errors.categoryId.message}
-            </p>
+            <p className="field-error">{errors.categoryId.message}</p>
           ) : null}
         </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label
-            htmlFor="course-status"
-            className="mb-1 block text-sm font-medium"
-          >
-            Status
-          </label>
-          <select
-            id="course-status"
-            {...register("status")}
-            className="w-full rounded-md border px-3 py-2 text-sm"
-          >
-            <option value="DRAFT">DRAFT</option>
-            <option value="PUBLISHED">PUBLISHED</option>
-            <option value="ARCHIVED">ARCHIVED</option>
-          </select>
+          <Label htmlFor="course-status">Status</Label>
+          <Select id="course-status" {...register("status")}>
+            <option value="DRAFT">Draft</option>
+            <option value="PUBLISHED">Published</option>
+            <option value="ARCHIVED">Archived</option>
+          </Select>
         </div>
 
         <div>
-          <label
-            htmlFor="course-thumbnail"
-            className="mb-1 block text-sm font-medium"
-          >
-            Thumbnail URL (optional)
-          </label>
-          <input
+          <Label htmlFor="course-thumbnail">Thumbnail URL (optional)</Label>
+          <Input
             id="course-thumbnail"
+            type="url"
+            placeholder="https://..."
             {...register("thumbnailUrl")}
-            className="w-full rounded-md border px-3 py-2 text-sm"
           />
         </div>
       </div>
 
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3 border-t border-border pt-4">
         <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Saving..." : "Save Course"}
+          {isSubmitting ? (
+            <>
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              Saving...
+            </>
+          ) : (
+            "Save Course"
+          )}
         </Button>
         <Button type="button" variant="outline" onClick={onCancel}>
           Cancel

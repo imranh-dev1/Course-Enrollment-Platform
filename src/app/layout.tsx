@@ -1,6 +1,7 @@
 ﻿import type { Metadata } from "next";
 import { Geist, Geist_Mono, Inter } from "next/font/google";
 import "./globals.css";
+import { ToastProvider } from "@/components/shared/toast";
 import { cn } from "@/lib/utils";
 import { AuthProvider } from "@/providers/auth-provider";
 import { QueryProvider } from "@/providers/query-provider";
@@ -18,9 +19,12 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SkillUp | Learn new skills online",
+  title: {
+    default: "SkillUp | Learn new skills online",
+    template: "%s | SkillUp",
+  },
   description:
-    "SkillUp is a course enrollment platform for students and instructors.",
+    "Discover practical courses, enroll securely, and manage teaching on SkillUp.",
 };
 
 export default function RootLayout({
@@ -40,9 +44,11 @@ export default function RootLayout({
         inter.variable,
       )}
     >
-      <body className="min-h-full bg-slate-50 text-slate-900">
+      <body className="min-h-full bg-background text-foreground antialiased">
         <QueryProvider>
-          <AuthProvider>{children}</AuthProvider>
+          <ToastProvider>
+            <AuthProvider>{children}</AuthProvider>
+          </ToastProvider>
         </QueryProvider>
       </body>
     </html>

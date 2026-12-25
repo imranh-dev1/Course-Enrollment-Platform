@@ -1,11 +1,15 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { CreditCard } from "lucide-react";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
-import { PageLoading } from "@/components/shared/page-loading";
+import { PageHeader } from "@/components/shared/page-header";
+import { TableSkeleton } from "@/components/shared/skeleton";
+import { TableShell } from "@/components/shared/table-shell";
 import { getErrorMessage } from "@/lib/error-message";
+import { formatCurrency, formatDate } from "@/lib/format";
 import { getMyPayments } from "@/services/payment.service";
 
 export default function StudentPaymentsPage() {
@@ -17,69 +21,71 @@ export default function StudentPaymentsPage() {
   const payments = paymentsQuery.data?.data.payments ?? [];
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Payment History</h1>
-        <p className="mt-1 text-slate-600">
-          All payment attempts created for your enrollments.
-        </p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Payment History"
+        description="All payment attempts created for your enrollments."
+      />
 
       {paymentsQuery.isLoading ? (
-        <PageLoading message="Loading payments..." />
-      ) : null}
-      {paymentsQuery.isError ? (
+        <TableSkeleton rows={5} />
+      ) : paymentsQuery.isError ? (
         <ErrorState
           message={getErrorMessage(
             paymentsQuery.error,
             "Failed to load payments.",
           )}
+          onRetry={() => void paymentsQuery.refetch()}
         />
       ) : payments.length === 0 ? (
         <EmptyState
+          icon={CreditCard}
           title="No payments yet"
-          description="Payments appear here after you start checkout."
+          description="Payments appear here after you start checkout for a course."
         />
       ) : (
-        <div className="overflow-x-auto rounded-xl border bg-white shadow-sm">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b bg-slate-50 text-xs uppercase text-slate-500">
-              <tr>
-                <th className="px-4 py-3">Course</th>
-                <th className="px-4 py-3">Amount</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Enrollment</th>
-                <th className="px-4 py-3">Date</th>
+        <TableShell>
+          <thead>
+            <tr>
+              <th className="table-head">Course</th>
+              <th className="table-head">Amount</th>
+              <th className="table-head">Status</th>
+              <th className="table-head">Enrollment</th>
+              <th className="table-head">Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {payments.map((payment) => (
+              <tr
+                key={payment.id}
+                className="border-b border-border last:border-b-0 hover:bg-muted/30"
+              >
+                <td className="table-cell font-medium">
+                  {payment.enrollment?.course?.title ?? "Course"}
+                </td>
+                <td className="table-cell">
+                  {formatCurrency(payment.amount)}{" "}
+                  <span className="text-xs text-muted-foreground uppercase">
+                    {payment.currency}
+                  </span>
+                </td>
+                <td className="table-cell">
+                  <StatusBadge status={payment.status} />
+                </td>
+                <td className="table-cell">
+                  {payment.enrollment ? (
+                    <StatusBadge status={payment.enrollment.status} />
+                  ) : (
+                    <span className="text-muted-foreground">-</span>
+                  )}
+                </td>
+                <td className="table-cell text-muted-foreground">
+                  {formatDate(payment.createdAt)}
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {payments.map((payment) => (
-                <tr key={payment.id} className="border-b last:border-b-0">
-                  <td className="px-4 py-3 font-medium text-slate-900">
-                    {payment.enrollment?.course?.title ?? "Course"}
-                  </td>
-                  <td className="px-4 py-3">
-                    ${Number(payment.amount).toFixed(2)}{" "}
-                    {payment.currency.toUpperCase()}
-                  </td>
-                  <td className="px-4 py-3">
-                    <StatusBadge status={payment.status} />
-                  </td>
-                  <td className="px-4 py-3">
-                    {payment.enrollment ? (
-                      <StatusBadge status={payment.enrollment.status} />
-                    ) : (
-                      "—"
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-slate-500">
-                    {new Date(payment.createdAt).toLocaleDateString()}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </TableShell>
       )}
     </div>
   );

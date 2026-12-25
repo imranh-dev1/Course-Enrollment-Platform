@@ -1,13 +1,19 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { CreditCard } from "lucide-react";
 import { useState } from "react";
 import { Pagination } from "@/components/dashboard/pagination";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorState } from "@/components/shared/error-state";
-import { PageLoading } from "@/components/shared/page-loading";
+import { PageHeader } from "@/components/shared/page-header";
+import { TableSkeleton } from "@/components/shared/skeleton";
+import { TableShell } from "@/components/shared/table-shell";
+import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
 import { getErrorMessage } from "@/lib/error-message";
+import { formatCurrency, formatDate } from "@/lib/format";
 import { getAdminPayments } from "@/services/payment.service";
 
 export default function AdminPaymentsPage() {
@@ -28,91 +34,99 @@ export default function AdminPaymentsPage() {
   const meta = paymentsQuery.data?.data.meta;
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">All Payments</h1>
-        <p className="mt-1 text-slate-600">
-          Payment records created through Stripe checkout.
+    <div className="space-y-6">
+      <PageHeader
+        title="All Payments"
+        description="Payment records created through Stripe checkout."
+      />
+
+      <div className="surface flex flex-wrap items-end gap-4 p-4">
+        <div>
+          <Label htmlFor="admin-payment-status">Filter by status</Label>
+          <Select
+            id="admin-payment-status"
+            value={status}
+            onChange={(e) => {
+              setStatus(e.target.value);
+              setPage(1);
+            }}
+            className="w-48"
+          >
+            <option value="">All statuses</option>
+            <option value="PENDING">PENDING</option>
+            <option value="SUCCESS">SUCCESS</option>
+            <option value="FAILED">FAILED</option>
+            <option value="REFUNDED">REFUNDED</option>
+          </Select>
+        </div>
+        <p className="pb-2.5 text-sm text-muted-foreground">
+          {meta?.total ?? 0} payments
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-white p-4 shadow-sm">
-        <select
-          value={status}
-          onChange={(e) => {
-            setStatus(e.target.value);
-            setPage(1);
-          }}
-          className="rounded-md border px-3 py-2 text-sm outline-none focus:border-teal-500"
-        >
-          <option value="">All statuses</option>
-          <option value="PENDING">PENDING</option>
-          <option value="SUCCESS">SUCCESS</option>
-          <option value="FAILED">FAILED</option>
-          <option value="REFUNDED">REFUNDED</option>
-        </select>
-        <p className="text-sm text-slate-500">{meta?.total ?? 0} payments</p>
-      </div>
-
       {paymentsQuery.isLoading ? (
-        <PageLoading message="Loading payments..." />
-      ) : null}
-      {paymentsQuery.isError ? (
+        <TableSkeleton rows={6} />
+      ) : paymentsQuery.isError ? (
         <ErrorState
           message={getErrorMessage(
             paymentsQuery.error,
             "Failed to load payments.",
           )}
+          onRetry={() => void paymentsQuery.refetch()}
         />
       ) : payments.length === 0 ? (
         <EmptyState
+          icon={CreditCard}
           title="No payments found"
-          description="Try changing your filter."
+          description="Try changing your status filter."
         />
       ) : (
-        <div className="overflow-x-auto rounded-xl border bg-white shadow-sm">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b bg-slate-50 text-xs uppercase text-slate-500">
-              <tr>
-                <th className="px-4 py-3">Student</th>
-                <th className="px-4 py-3">Course</th>
-                <th className="px-4 py-3">Amount</th>
-                <th className="px-4 py-3">Payment</th>
-                <th className="px-4 py-3">Enrollment</th>
-                <th className="px-4 py-3">Date</th>
+        <TableShell>
+          <thead>
+            <tr>
+              <th className="table-head">Student</th>
+              <th className="table-head">Course</th>
+              <th className="table-head">Amount</th>
+              <th className="table-head">Payment</th>
+              <th className="table-head">Enrollment</th>
+              <th className="table-head">Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {payments.map((payment) => (
+              <tr
+                key={payment.id}
+                className="border-b border-border last:border-b-0 hover:bg-muted/30"
+              >
+                <td className="table-cell font-medium">
+                  {payment.student?.name ?? "Student"}
+                </td>
+                <td className="table-cell text-muted-foreground">
+                  {payment.enrollment?.course?.title ?? "Course"}
+                </td>
+                <td className="table-cell">
+                  {formatCurrency(payment.amount)}{" "}
+                  <span className="text-xs text-muted-foreground uppercase">
+                    {payment.currency}
+                  </span>
+                </td>
+                <td className="table-cell">
+                  <StatusBadge status={payment.status} />
+                </td>
+                <td className="table-cell">
+                  {payment.enrollment ? (
+                    <StatusBadge status={payment.enrollment.status} />
+                  ) : (
+                    <span className="text-muted-foreground">-</span>
+                  )}
+                </td>
+                <td className="table-cell text-muted-foreground">
+                  {formatDate(payment.createdAt)}
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {payments.map((payment) => (
-                <tr key={payment.id} className="border-b last:border-b-0">
-                  <td className="px-4 py-3 font-medium text-slate-900">
-                    {payment.student?.name ?? "Student"}
-                  </td>
-                  <td className="px-4 py-3 text-slate-600">
-                    {payment.enrollment?.course?.title ?? "Course"}
-                  </td>
-                  <td className="px-4 py-3">
-                    ${Number(payment.amount).toFixed(2)}{" "}
-                    {payment.currency.toUpperCase()}
-                  </td>
-                  <td className="px-4 py-3">
-                    <StatusBadge status={payment.status} />
-                  </td>
-                  <td className="px-4 py-3">
-                    {payment.enrollment ? (
-                      <StatusBadge status={payment.enrollment.status} />
-                    ) : (
-                      "—"
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-slate-500">
-                    {new Date(payment.createdAt).toLocaleDateString()}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </TableShell>
       )}
 
       <Pagination meta={meta} onPageChange={setPage} />
