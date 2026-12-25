@@ -16,21 +16,22 @@ Learners need a simple place to browse courses, enroll, and pay, while instructo
 
 ## Tech stack
 
-- Next.js 16 (App Router) + TypeScript + Tailwind CSS
-- shadcn/ui-style Button + Lucide icons
+- Next.js 16 (App Router) + TypeScript + Tailwind CSS v4
+- `@base-ui/react` Button + Lucide icons + shared design tokens in `src/app/globals.css`
 - TanStack Query (server state, caching, invalidation)
 - React Hook Form + Zod (client validation)
 - ofetch with `credentials: "include"` (HttpOnly cookie auth)
-- Next.js proxy (`src/middleware.ts`) + client role guard in `(dashboard)/layout.tsx`
+- Next.js 16 proxy (`src/proxy.ts`) + client role guard in `(dashboard)/layout.tsx`
+- Loading skeletons, empty/error states, toast notifications, and confirmation dialogs
 
-## Live links
-
-> Replace the placeholders below with your own deployed URLs before submitting.
+## Live links (Vercel)
 
 | Item | Link |
 | --- | --- |
-| Client (Vercel) | `https://<your-client>.vercel.app` |
-| Server (Render / Railway) | `https://<your-server>.onrender.com` |
+| Client (Vercel) | https://skillup-frontend-eta.vercel.app (also https://skillup-frontend-imranh-dev-portfolio.vercel.app) |
+| Server (Vercel) | https://skillup-backend-imranh-dev-portfolio.vercel.app (also https://skillup-backend-five.vercel.app) |
+
+Both projects are in the `imranh-dev-portfolio` Vercel team. Vercel Authentication (SSO deployment protection) has been disabled on these two projects so the public app and API are reachable without a Vercel login. See the backend README for the environment variables that still need to be configured in Vercel before live data, login, and payments work.
 
 ## Test logins (seeded demo accounts)
 
@@ -54,10 +55,11 @@ The admin login is required to demonstrate role changes and blocking users. New 
    ```
 2. Copy `.env.example` to `.env.local` and set values:
    ```env
-   NEXT_PUBLIC_API_URL="http://localhost:5000/api"
+   NEXT_PUBLIC_API_URL="/api"
+   BACKEND_URL="http://localhost:5000"
    NEXT_PUBLIC_GOOGLE_CLIENT_ID=""
    ```
-   (Set `NEXT_PUBLIC_GOOGLE_CLIENT_ID` to enable the Google Sign-In button.)
+   The local `/api` proxy forwards to `BACKEND_URL`, keeping cookie behavior identical in dev and production. Set `NEXT_PUBLIC_GOOGLE_CLIENT_ID` to enable the Google Sign-In button.
 3. Start the dev server:
    ```bash
    npm run dev
@@ -68,14 +70,29 @@ Useful commands: `npm run build`, `npm run lint`, `npm run format`.
 
 ## Production deployment (Vercel)
 
-1. Deploy the backend first (see backend README) and get its HTTPS URL.
-2. In Vercel project settings, add:
-   - `NEXT_PUBLIC_API_URL` = `/api`
-   - `BACKEND_URL` = `https://<your-backend-host>` (no trailing slash, server-side only)
-   - `NEXT_PUBLIC_GOOGLE_CLIENT_ID` = your Google OAuth Web Client ID (optional)
-3. On the backend set `CLIENT_URL` = `https://<your-client>.vercel.app` and `NODE_ENV=production`. Stripe success/cancel URLs and CORS use `CLIENT_URL`.
-4. Add the Vercel origin to Google OAuth "Authorized JavaScript origins" if Google login is enabled.
-5. Configure the Stripe webhook endpoint `https://<your-backend-host>/api/payments/webhook` and set `STRIPE_WEBHOOK_SECRET` on the backend.
+Two Vercel projects are used: `skillup-frontend` (this directory) and `skillup-backend` (`../backend`).
+
+Frontend project settings:
+
+- Framework preset: **Next.js** (`vercel project update skillup-frontend --framework nextjs`)
+- Root directory: `.` (this repository root)
+- Environment variables (Production and Preview):
+  - `NEXT_PUBLIC_API_URL` = `/api`
+  - `BACKEND_URL` = `https://skillup-backend-imranh-dev-portfolio.vercel.app` (no trailing slash; server-side only)
+  - `NEXT_PUBLIC_GOOGLE_CLIENT_ID` = your Google OAuth Web Client ID (optional)
+- `next.config.ts` fails fast on Vercel if `BACKEND_URL` is missing, so a proxy misconfiguration cannot ship silently.
+
+Backend project settings (see `../backend/README.md`):
+
+- `CLIENT_URL` = `https://skillup-frontend-eta.vercel.app,https://skillup-frontend-imranh-dev-portfolio.vercel.app` (comma-separated allowlist used for CORS; first origin is used for Stripe success/cancel redirects)
+- `DATABASE_URL` (pooled PostgreSQL), `JWT_SECRET`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` must be set manually in Vercel; never commit them.
+
+Additional production steps:
+
+1. Add the Vercel origin(s) to Google OAuth "Authorized JavaScript origins" if Google login is enabled.
+2. Configure the Stripe webhook endpoint `https://skillup-backend-imranh-dev-portfolio.vercel.app/api/payments/webhook` and set `STRIPE_WEBHOOK_SECRET` on `skillup-backend`.
+3. Run `npx prisma migrate deploy` (and `npm run seed` only if you want demo data) against the production database.
+4. After changing Vercel environment variables, redeploy both projects so the new values are attached to the deployment.
 
 ## Payment flow (test mode)
 
@@ -91,7 +108,8 @@ Useful commands: `npm run build`, `npm run lint`, `npm run format`.
 - `src/app/(auth)` — login/register pages
 - `src/app/(dashboard)` — role-guarded Student, Instructor, Admin dashboards
 - `src/app/payment` — Stripe success/cancel return pages
+- `src/lib/env.ts` — client-side production API base guard (`/api` only)
 - `src/services` — typed API calls grouped by feature
 - `src/components` — forms, dashboard widgets, shared UI
 - `src/providers` — AuthProvider (loads `/auth/me`) and QueryProvider
-- `src/middleware.ts` — redirects unauthenticated users from `/student`, `/instructor`, `/admin` to `/login?next=...`
+- `src/proxy.ts` — Next.js 16 proxy; redirects unauthenticated users from `/student`, `/instructor`, `/admin` to `/login?next=...`
